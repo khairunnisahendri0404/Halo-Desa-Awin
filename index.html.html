@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Resmi Desa Awin - Kec. Pemayung, Kab. Batang Hari, Jambi</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="bg-[#F5F7F5] text-[#334155] antialiased">
+
+  <!-- Root Container -->
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[70] max-w-sm pointer-events-none"></div>
+
+  <!-- Modal Container (News Detail, Lightbox, Confirm) -->
+  <div id="modal-container"></div>
+
+  <!-- Firebase SDKs & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getStorage,
+      ref as storageRef,
+      uploadBytes,
+      getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+    // =========================================================================
+    // FIREBASE CONFIGURATION
+    // =========================================================================
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : {
+          apiKey: "demo-key",
+          authDomain: "demo.firebaseapp.com",
+          projectId: "demo-project",
+          storageBucket: "demo.appspot.com",
+          messagingSenderId: "000000000",
+          appId: "1:000000000:web:demo"
+        };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'desa-awin-html';
+
+    let auth = null, db = null, storage = null, firebaseActive = false;
+    try {
+      const fbApp = initializeApp(firebaseConfig);
+      auth = getAuth(fbApp);
+      db = getFirestore(fbApp);
+      storage = getStorage(fbApp);
+      firebaseActive = firebaseConfig.apiKey && firebaseConfig.apiKey !== "demo-key";
+    } catch (e) {
+      console.warn("Firebase offline fallback mode:", e.message);
+    }
+
+    const publicCol = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+    const publicDoc = (name, id) => doc(db, 'artifacts', appId, 'public', 'data', name, id);
+
+    // =========================================================================
+    // DEFAULT SEED DATA (DESA AWIN, PEMAYUNG, BATANG HARI, JAMBI)
+    // =========================================================================
+    const DEFAULT_SETTINGS = {
+      villageName: 'Desa Awin',
+      subdistrict: 'Kecamatan Pemayung',
+      regency: 'Kabupaten Batang Hari',
+      province: 'Provinsi Jambi',
+      heroTitle: 'Selamat Datang di Website Resmi Desa Awin',
+      heroSubtitle: 'Kecamatan Pemayung, Kabupaten Batang Hari, Provinsi Jambi — Maju, Asri, Transparan, dan Melayani Masyarakat.',
+      heroImage: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80',
+      headName: 'H. Syamsul Bahri, S.Sos',
+      headTitle: 'Kepala Desa Awin',
+      headPhoto: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=600&q=80',
+      headGreeting: 'Assalamu’alaikum Warahmatullahi Wabarakatuh. Puji syukur kita panjatkan ke hadirat Allah SWT. Kehadiran website resmi Desa Awin ini merupakan wujud komitmen kami dalam mewujudkan pemerintahan desa yang transparan, akuntabel, dan mudah diakses oleh seluruh masyarakat. Mari bersama-sama kita bangun Desa Awin yang lebih maju, sejahtera, dan lestari di tepian aliran Sungai Batang Hari.',
+      history: 'Desa Awin merupakan salah satu desa bersejarah di Kecamatan Pemayung, Kabupaten Batang Hari, Provinsi Jambi. Nama "Awin" diwariskan dari tradisi lisan masyarakat Melayu Jambi terdahulu yang menetap di sepanjang bantaran sungai dan lahan subur dataran rendah. Sejak masa kesultanan hingga era otonomi daerah, masyarakat Desa Awin dikenal menjunjung tinggi nilai gotong royong, adat bersendi syarak, syarak bersendi Kitabullah, serta mengandalkan sektor pertanian, perkebunan karet, dan kelapa sawit sebagai penopang ekonomi utama.',
+      geography: 'Desa Awin terletak di wilayah dataran rendah dengan kontur tanah yang relatif datar dan subur, dialiri oleh anak sungai yang bermuara ke Sungai Batang Hari. Curah hujan cukup merata sepanjang tahun dengan iklim tropis khas Sumatera bagian tengah, sangat ideal untuk pengembangan komoditas perkebunan rakyat, pertanian pangan, serta perikanan air tawar.',
+      borders: {
+        north: 'Desa Pulau Betung & Aliran Sungai Batang Hari',
+        south: 'Desa Kuap / Kecamatan Pemayung',
+        east: 'Desa Serasah, Kec. Pemayung',
+        west: 'Desa Lubuk Ruso, Kec. Pemayung'
+      },
+      stats: { population: 2845, male: 1452, female: 1393, families: 786, areaKm2: 24.6, hamlets: 4 },
+      vision: 'Terwujudnya Desa Awin yang Maju, Mandiri, Religius, Transparan, dan Sejahtera Berbasis Pertanian, Perkebunan Berkelanjutan, serta Kearifan Lokal.',
+      missions: [
+        'Meningkatkan kualitas pelayanan administrasi kependudukan dan pemerintahan desa yang cepat, ramah, dan transparan.',
+        'Mengembangkan infrastruktur jalan desa, jalan usaha tani, dan sarana air bersih secara merata di seluruh dusun.',
+        'Mendorong kemandirian ekonomi masyarakat melalui penguatan BUMDes, UMKM lokal, serta hilirisasi hasil perkebunan sawit dan karet.',
+        'Meningkatkan kualitas sumber daya manusia di bidang pendidikan, kesehatan (Posyandu/Stunting), dan kepemudaan.',
+        'Melestarikan adat istiadat Melayu Jambi, nilai gotong royong, dan menjaga kelestarian lingkungan hidup desa.'
+      ],
+      contact: {
+        address: 'Jl. Lintas Jambi – Muara Bulian KM 38, Desa Awin, Kecamatan Pemayung, Kabupaten Batang Hari, Provinsi Jambi 36657',
+        phone: '+62 812-7400-2026',
+        whatsapp: '6281274002026',
+        email: 'pemdes.awin@batangharikab.go.id',
+        hours: 'Senin – Kamis: 08.00 – 15.00 WIB | Jumat: 08.00 – 11.30 WIB',
+        mapEmbedUrl: 'https://www.openstreetmap.org/export/embed.html?bbox=103.32%2C-1.69%2C103.52%2C-1.54&layer=mapnik'
+      }
+    };
+
+    const DEFAULT_NEWS = [
+      {
+        id: 'n1',
+        title: 'Musyawarah Perencanaan Pembangunan Desa (Musrenbangdes) Tahun 2027 Berjalan Lancar',
+        category: 'Pemerintahan',
+        author: 'Sekretaris Desa',
+        date: '2026-12-18',
+        status: 'published',
+        image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1000&q=80',
+        summary: 'Pemerintah Desa Awin bersama BPD, tokoh masyarakat, dan perwakilan dusun menyepakati prioritas pembangunan jalan usaha tani dan fasilitas kesehatan.',
+        content: 'Bertempat di Aula Kantor Desa Awin, Kecamatan Pemayung, telah dilaksanakan Musyawarah Perencanaan Pembangunan Desa (Musrenbangdes) guna menyusun rencana kerja pemerintah desa tahun anggaran 2027.\n\nBeberapa poin prioritas yang disepakati bersama antara lain peningkatan pengerasan jalan usaha tani di Dusun II dan Dusun III, revitalisasi saluran drainase pemukiman, serta penguatan program ketahanan pangan dan penanganan stunting melalui Posyandu.'
+      },
+      {
+        id: 'n2',
+        title: 'Gotong Royong Bersama Membersihkan Saluran Air dan Jalan Poros Desa',
+        category: 'Kegiatan Masyarakat',
+        author: 'Admin Desa Awin',
+        date: '2026-12-10',
+        status: 'published',
+        image: 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1000&q=80',
+        summary: 'Ratusan warga dari 4 dusun antusias mengikuti kegiatan gotong royong Jumat Bersih untuk mencegah genangan air saat musim hujan.',
+        content: 'Dalam rangka menjaga kebersihan lingkungan sekaligus mengantisipasi tingginya curah hujan di Kabupaten Batang Hari, Pemerintah Desa Awin menggerakkan seluruh warga untuk melaksanakan gotong royong massal.\n\nKegiatan difokuskan pada pembersihan parit di sepanjang jalan poros desa, pemangkasan dahan pohon, serta penataan halaman balai desa.'
+      },
+      {
+        id: 'n3',
+        title: 'Pelatihan Pengolahan Produk UMKM Keripik Pisang & Emping Desa Awin',
+        category: 'Ekonomi & UMKM',
+        author: 'Kasi Kesejahteraan',
+        date: '2026-11-28',
+        status: 'published',
+        image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1000&q=80',
+        summary: 'Ibu-ibu PKK dan pelaku UMKM lokal mengikuti pelatihan pengemasan modern dan pemasaran digital untuk meningkatkan nilai jual hasil kebun.',
+        content: 'Melalui dana pemberdayaan masyarakat, Pemerintah Desa Awin menggandeng pendamping UMKM Kabupaten Batang Hari menyelenggarakan pelatihan pengemasan higienis dan pemasaran online.'
+      },
+      {
+        id: 'n4',
+        title: 'Rancangan Jadwal Penyaluran Bibit Sawit & Pupuk Organik Tahap I',
+        category: 'Pertanian',
+        author: 'Operator Desa',
+        date: '2026-12-20',
+        status: 'draft',
+        image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1000&q=80',
+        summary: 'Draft pengumuman teknis distribusi bantuan bibit bagi kelompok tani terdaftar di Desa Awin.',
+        content: 'Ini adalah artikel draft yang belum dipublikasikan ke halaman umum.'
+      }
+    ];
+
+    const DEFAULT_ANNOUNCEMENTS = [
+      { id: 'a1', title: 'Pelayanan Administrasi KTP, KK & Surat Pengantar', type: 'Pelayanan', date: '2026-12-15', important: true, content: 'Membawa fotokopi KTP, Kartu Keluarga, serta surat pengantar dari Ketua RT setempat. Pelayanan buka setiap Senin–Kamis (08.00–15.00 WIB) dan Jumat (08.00–11.30 WIB) tanpa dipungut biaya.' },
+      { id: 'a2', title: 'Jadwal Posyandu Balita & Lansia Bulan Januari 2027', type: 'Pengumuman', date: '2026-12-19', important: true, content: 'Kegiatan Posyandu akan dilaksanakan pada tanggal 10 Januari 2027 di Balai Desa Awin mulai pukul 08.30 WIB. Diharapkan membawa buku KIA/Posyandu.' },
+      { id: 'a3', title: 'Himbauan Kewaspadaan Musim Hujan & Kebersihan Lingkungan', type: 'Informasi', date: '2026-12-05', important: false, content: 'Warga diharapkan rutin membersihkan saluran air di sekitar rumah dan menjaga kesehatan keluarga.' }
+    ];
+
+    const DEFAULT_OFFICIALS = [
+      { id: 'o1', name: 'H. Syamsul Bahri, S.Sos', role: 'Kepala Desa', level: 1, photo: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80' },
+      { id: 'o2', name: 'Muhammad Ridwan, S.AP', role: 'Sekretaris Desa', level: 2, photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80' },
+      { id: 'o3', name: 'Siti Rahmah', role: 'Kaur Keuangan', level: 3, photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80' },
+      { id: 'o4', name: 'Dedi Kurniawan', role: 'Kaur Umum & Perencanaan', level: 3, photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80' },
+      { id: 'o5', name: 'Hendri Saputra', role: 'Kasi Pemerintahan', level: 3, photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80' },
+      { id: 'o6', name: 'Nurhayati', role: 'Kasi Kesejahteraan & Pelayanan', level: 3, photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80' },
+      { id: 'o7', name: 'Abdul Rahman', role: 'Kepala Dusun I', level: 4, photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80' },
+      { id: 'o8', name: 'Zainal Abidin', role: 'Kepala Dusun II', level: 4, photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80' }
+    ];
+
+    const DEFAULT_POTENTIALS = [
+      { id: 'p1', title: 'Perkebunan Kelapa Sawit & Karet Rakyat', category: 'Perkebunan', image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80', description: 'Komoditas unggulan masyarakat Desa Awin yang dikelola turun-temurun dengan produktivitas tinggi.' },
+      { id: 'p2', title: 'Pertanian Pangan & Hortikultura', category: 'Pertanian', image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80', description: 'Lahan subur untuk tanaman jagung, sayuran segar, pisang, serta budidaya padi sawah.' },
+      { id: 'p3', title: 'UMKM Kuliner & Kerajinan Lokal', category: 'UMKM', image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80', description: 'Aneka olahan makanan ringan khas Jambi, keripik pisang, dan usaha kerajinan tangan warga.' },
+      { id: 'p4', title: 'Panorama Sungai & Budaya Melayu Jambi', category: 'Wisata & Budaya', image: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=80', description: 'Keindahan alam pedesaan serta tradisi adat dan kesenian rebana/kompangan Melayu yang terus dilestarikan.' }
+    ];
+
+    const DEFAULT_GALLERY = [
+      { id: 'g1', title: 'Hamparan Perkebunan Hijau Desa Awin', type: 'photo', date: '2026-12-01', url: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80' },
+      { id: 'g2', title: 'Musyawarah Perencanaan Desa', type: 'photo', date: '2026-12-18', url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80' },
+      { id: 'g3', title: 'Kegiatan Gotong Royong Masyarakat', type: 'photo', date: '2026-12-10', url: 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=80' },
+      { id: 'g4', title: 'Video Pesona Alam Pedesaan', type: 'video', date: '2026-11-15', url: 'https://www.youtube.com/embed/LXb3EKWsInQ' }
+    ];
+
+    const NEWS_CATEGORIES = ['Semua', 'Pemerintahan', 'Pembangunan', 'Kegiatan Masyarakat', 'Ekonomi & UMKM', 'Pertanian', 'Pengumuman'];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'public', // 'public' | 'login' | 'admin'
+      publicPage: 'beranda',
+      adminTab: 'dashboard',
+      mobileMenuOpen: false,
+      adminSidebarOpen: false,
+      isAdminLoggedIn: false,
+      adminEmail: '',
+      adminRole: 'Operator Desa',
+      newsCategory: 'Semua',
+      newsSearch: '',
+      galleryFilter: 'all',
+      settings: structuredClone(DEFAULT_SETTINGS),
+      news: structuredClone(DEFAULT_NEWS),
+      announcements: structuredClone(DEFAULT_ANNOUNCEMENTS),
+      officials: structuredClone(DEFAULT_OFFICIALS),
+      potentials: structuredClone(DEFAULT_POTENTIALS),
+      gallery: structuredClone(DEFAULT_GALLERY),
+      editingNewsId: null,
+      editingOfficialId: null,
+      editingAnnouncementId: null,
+      editingPotentialId: null
+    };
+
+    // =========================================================================
+    // HELPERS: TOAST, MODAL, ESCAPE HTML, IMAGE UPLOAD
+    // =========================================================================
+    function esc(str = '') {
+      return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const bg = type === 'error' ? 'bg-red-600' : 'bg-[#1B5E20]';
+      box.innerHTML = `<div class="${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 pointer-events-auto">
+        <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i>
+        <span>${esc(msg)}</span>
+      </div>`;
+      lucide.createIcons();
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { box.innerHTML = ''; }, 3500);
+    }
+
+    function closeModal() {
+      document.getElementById('modal-container').innerHTML = '';
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      const mc = document.getElementById('modal-container');
+      mc.innerHTML = `
+        <div class="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" id="confirm-backdrop">
+          <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-[#E8ECE8]">
+            <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-4">
+              <i data-lucide="alert-circle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">${esc(title)}</h3>
+            <p class="text-sm text-slate-600 mt-1 mb-6">${esc(message)}</p>
+            <div class="flex justify-end gap-2">
+              <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Batal</button>
+              <button id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700">Ya, Hapus</button>
+            </div>
+          </div>
+        </div>`;
+      lucide.createIcons();
+      document.getElementById('confirm-cancel').onclick = closeModal;
+      document.getElementById('confirm-backdrop').onclick = (e) => { if (e.target.id === 'confirm-backdrop') closeModal(); };
+      document.getElementById('confirm-ok').onclick = async () => { await onConfirm(); closeModal(); };
+    }
+
+    function openNewsModal(item, isPreview = false) {
+      const mc = document.getElementById('modal-container');
+      mc.innerHTML = `
+        <div class="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" id="news-backdrop">
+          <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="sticky top-0 bg-white/95 border-b border-[#E8ECE8] px-6 py-4 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="bg-[#E8ECE8] text-[#1B5E20] text-xs font-bold px-3 py-1 rounded-full">${esc(item.category)}</span>
+                ${isPreview ? `<span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">Pratinjau (${item.status === 'draft' ? 'Draft' : 'Terbit'})</span>` : ''}
+              </div>
+              <button id="modal-close" class="p-2 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 sm:p-8 space-y-5">
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-[#1B5E20]">${esc(item.title)}</h2>
+              <div class="flex flex-wrap gap-4 text-xs text-slate-500">
+                <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-4 h-4"></i>${esc(item.date)}</span>
+                <span class="flex items-center gap-1"><i data-lucide="user" class="w-4 h-4"></i>${esc(item.author)}</span>
+              </div>
+              ${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.title)}" class="w-full rounded-2xl max-h-[400px] object-cover" />` : ''}
+              <div class="text-slate-700 leading-relaxed whitespace-pre-line text-sm sm:text-base">${esc(item.content)}</div>
+            </div>
+          </div>
+        </div>`;
+      lucide.createIcons();
+      document.getElementById('modal-close').onclick = closeModal;
+      document.getElementById('news-backdrop').onclick = (e) => { if (e.target.id === 'news-backdrop') closeModal(); };
+    }
+
+    function openLightbox(item) {
+      const mc = document.getElementById('modal-container');
+      mc.innerHTML = `
+        <div class="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4" id="lb-backdrop">
+          <button id="lb-close" class="absolute top-4 right-4 text-white/80 hover:text-white p-2"><i data-lucide="x" class="w-7 h-7"></i></button>
+          <div class="max-w-4xl w-full text-center">
+            <img src="${esc(item.url)}" alt="${esc(item.title)}" class="max-h-[80vh] mx-auto rounded-xl shadow-2xl" />
+            <p class="text-white font-semibold mt-4">${esc(item.title)}</p>
+            <p class="text-white/70 text-xs mt-1">${esc(item.date)}</p>
+          </div>
+        </div>`;
+      lucide.createIcons();
+      document.getElementById('lb-close').onclick = closeModal;
+      document.getElementById('lb-backdrop').onclick = (e) => { if (e.target.id === 'lb-backdrop' || e.target.id === 'lb-close') closeModal(); };
+    }
+
+    async function uploadImageAsset(file, folder = 'media') {
+      if (firebaseActive && storage) {
+        try {
+          const safe = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+          const r = storageRef(storage, `artifacts/${appId}/public/${folder}/${safe}`);
+          await uploadBytes(r, file);
+          return await getDownloadURL(r);
+        } catch (err) {
+          console.warn('Storage fallback:', err.message);
+        }
+      }
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Firestore CRUD wrappers with local fallback
+    async function saveDocItem(colName, id, data) {
+      if (firebaseActive && db) {
+        await updateDoc(publicDoc(colName, id), data);
+      } else {
+        const idx = state[colName].findIndex((x) => x.id === id);
+        if (idx >= 0) state[colName][idx] = { ...state[colName][idx], ...data };
+      }
+    }
+
+    async function createDocItem(colName, data) {
+      if (firebaseActive && db) {
+        await addDoc(publicCol(colName), data);
+      } else {
+        state[colName].unshift({ id: 'loc_' + Date.now(), ...data });
+      }
+    }
+
+    async function removeDocItem(colName, id) {
+      if (firebaseActive && db) {
+        await deleteDoc(publicDoc(colName, id));
+      } else {
+        state[colName] = state[colName].filter((x) => x.id !== id);
+      }
+    }
+
+    async function saveSettingsData(data) {
+      if (firebaseActive && db) {
+        await setDoc(publicDoc('settings', 'main'), data);
+      } else {
+        state.settings = structuredClone(data);
+      }
+    }
+
+    // =========================================================================
+    // FIREBASE SYNC INIT
+    // =========================================================================
+    async function initFirebaseSync() {
+      if (!firebaseActive || !auth || !db) return;
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (e) { console.warn("Auth init:", e.message); }
+
+      onAuthStateChanged(auth, async (u) => {
+        if (!u) return;
+        const sSnap = await getDocs(publicCol('settings'));
+        if (sSnap.empty) await setDoc(publicDoc('settings', 'main'), DEFAULT_SETTINGS);
+
+        onSnapshot(publicDoc('settings', 'main'), (snap) => {
+          if (snap.exists()) { state.settings = { ...DEFAULT_SETTINGS, ...snap.data() }; render(); }
+        });
+        ['news', 'announcements', 'officials', 'potentials', 'gallery'].forEach((col) => {
+          onSnapshot(publicCol(col), (snap) => {
+            if (!snap.empty) {
+              state[col] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+              if (col === 'news' || col === 'announcements' || col === 'gallery') {
+                state[col].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+              } else if (col === 'officials') {
+                state[col].sort((a, b) => (a.level || 9) - (b.level || 9));
+              }
+              render();
+            }
+          });
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDERERS: PUBLIC PAGES
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'beranda', label: 'Beranda' },
+      { id: 'profil', label: 'Profil Desa' },
+      { id: 'pemerintahan', label: 'Pemerintahan' },
+      { id: 'visimisi', label: 'Visi & Misi' },
+      { id: 'berita', label: 'Berita' },
+      { id: 'potensi', label: 'Potensi' },
+      { id: 'galeri', label: 'Galeri' },
+      { id: 'pengumuman', label: 'Pengumuman' },
+      { id: 'kontak', label: 'Kontak' }
+    ];
+
+    function renderPublicHeader() {
+      const s = state.settings;
+      return `
+        <div class="bg-[#1B5E20] text-white/90 text-xs py-1.5 px-4 hidden sm:block">
+          <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+              <span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#81C784]"></i>${esc(s.subdistrict)}, ${esc(s.regency)}, ${esc(s.province)}</span>
+              <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-[#81C784]"></i>${esc(s.contact.hours)}</span>
+            </div>
+            <button data-action="go-login" class="flex items-center gap-1.5 hover:text-white font-medium">
+              <i data-lucide="lock" class="w-3 h-3"></i> ${state.isAdminLoggedIn ? 'Dashboard Operator' : 'Login Operator'}
+            </button>
+          </div>
+        </div>
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#E8ECE8] shadow-sm">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <button data-nav="beranda" class="flex items-center gap-3 text-left">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1B5E20] to-[#4CAF50] text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="landmark" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-[#1B5E20] text-base leading-tight">${esc(s.villageName)}</div>
+                <div class="text-[11px] text-slate-500 leading-tight">${esc(s.subdistrict)}, ${esc(s.regency)}</div>
+              </div>
+            </button>
+            <nav class="hidden lg:flex items-center gap-1">
+              ${NAV_ITEMS.map((item) => `
+                <button data-nav="${item.id}" class="px-3 py-2 rounded-lg text-sm font-medium transition ${state.publicPage === item.id ? 'bg-[#1B5E20] text-white shadow-sm' : 'text-[#334155] hover:bg-[#E8ECE8] hover:text-[#1B5E20]'}">${item.label}</button>
+              `).join('')}
+            </nav>
+            <div class="flex items-center gap-2 lg:hidden">
+              <button data-action="go-login" class="p-2 rounded-lg text-[#1B5E20] hover:bg-[#E8ECE8]" title="Login Operator"><i data-lucide="lock" class="w-4 h-4"></i></button>
+              <button data-action="toggle-mobile-menu" class="p-2 rounded-lg text-[#334155] hover:bg-[#E8ECE8]"><i data-lucide="${state.mobileMenuOpen ? 'x' : 'menu'}" class="w-6 h-6"></i></button>
+            </div>
+          </div>
+          ${state.mobileMenuOpen ? `
+            <div class="lg:hidden bg-white border-t border-[#E8ECE8] px-4 py-3 space-y-1 shadow-md">
+              ${NAV_ITEMS.map((item) => `
+                <button data-nav="${item.id}" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium ${state.publicPage === item.id ? 'bg-[#1B5E20] text-white' : 'text-[#334155] hover:bg-[#F5F7F5]'}">${item.label}</button>
+              `).join('')}
+            </div>` : ''}
+        </header>`;
+    }
+
+    function renderHomePage() {
+      const s = state.settings;
+      const pubNews = state.news.filter((n) => n.status === 'published').slice(0, 4);
+      const photos = state.gallery.filter((g) => g.type === 'photo').slice(0, 4);
+      return `
+        <div class="space-y-14 pb-8">
+          <section class="relative min-h-[440px] sm:min-h-[500px] flex items-center justify-center overflow-hidden bg-[#1B5E20]">
+            <img src="${esc(s.heroImage)}" class="absolute inset-0 w-full h-full object-cover opacity-60" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#1B5E20]/90 via-[#1B5E20]/50 to-black/30"></div>
+            <div class="relative z-10 max-w-4xl mx-auto px-4 text-center text-white py-16">
+              <div class="inline-flex items-center gap-2 bg-white/15 border border-white/25 rounded-full px-4 py-1.5 text-xs font-medium mb-5">
+                <i data-lucide="sprout" class="w-4 h-4 text-[#81C784]"></i> Portal Informasi Resmi Pemerintahan Desa
+              </div>
+              <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">${esc(s.heroTitle)}</h1>
+              <p class="text-base sm:text-lg text-white/90 max-w-2xl mx-auto mb-8">${esc(s.heroSubtitle)}</p>
+              <div class="flex flex-wrap justify-center gap-3">
+                <button data-nav="profil" class="px-6 py-3 rounded-xl bg-white text-[#1B5E20] font-semibold text-sm hover:bg-[#F5F7F5] shadow-md">Profil Desa</button>
+                <button data-nav="pengumuman" class="px-6 py-3 rounded-xl bg-[#4CAF50] text-white font-semibold text-sm hover:bg-[#2E7D32] shadow-md">Layanan & Pengumuman</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="max-w-7xl mx-auto px-4 -mt-20 relative z-20 grid grid-cols-2 lg:grid-cols-4 gap-4">
+            ${[
+              { label: 'Jumlah Penduduk', val: `${Number(s.stats.population).toLocaleString('id-ID')} Jiwa`, icon: 'users' },
+              { label: 'Luas Wilayah', val: `${s.stats.areaKm2} km²`, icon: 'compass' },
+              { label: 'Jumlah Dusun', val: `${s.stats.hamlets} Dusun`, icon: 'building-2' },
+              { label: 'Jumlah KK', val: `${Number(s.stats.families).toLocaleString('id-ID')} KK`, icon: 'home' }
+            ].map((c) => `
+              <div class="bg-white rounded-2xl p-5 shadow-md border border-[#E8ECE8] flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-[#E8ECE8] text-[#1B5E20] flex items-center justify-center shrink-0"><i data-lucide="${c.icon}" class="w-6 h-6"></i></div>
+                <div><div class="text-lg font-bold text-[#1B5E20]">${c.val}</div><div class="text-xs text-slate-500 font-medium">${c.label}</div></div>
+              </div>`).join('')}
+          </section>
+
+          <section class="max-w-7xl mx-auto px-4">
+            <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-[#E8ECE8] grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+              <div class="md:col-span-4 text-center">
+                <img src="${esc(s.headPhoto)}" class="w-48 h-48 sm:w-52 sm:h-52 rounded-2xl object-cover mx-auto shadow-md border-4 border-[#F5F7F5]" />
+                <h3 class="mt-4 font-bold text-lg text-[#1B5E20]">${esc(s.headName)}</h3>
+                <p class="text-sm text-slate-500">${esc(s.headTitle)}</p>
+              </div>
+              <div class="md:col-span-8">
+                <span class="inline-block text-xs font-bold uppercase tracking-wider text-[#2E7D32] bg-[#E8ECE8] px-3 py-1 rounded-full mb-3">Sambutan Kepala Desa</span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-[#1B5E20] mb-4">Transparan, Responsif, dan Bersama Membangun Desa</h2>
+                <p class="text-slate-600 leading-relaxed">${esc(s.headGreeting)}</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2">
+              <div class="flex items-center justify-between mb-5">
+                <h2 class="text-2xl font-bold text-[#1B5E20]">Berita & Kegiatan Terbaru</h2>
+                <button data-nav="berita" class="text-sm font-semibold text-[#2E7D32]">Semua Berita &rarr;</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                ${pubNews.map((n) => renderNewsCard(n)).join('')}
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-5">
+                <h2 class="text-2xl font-bold text-[#1B5E20]">Pengumuman</h2>
+                <button data-nav="pengumuman" class="text-sm font-semibold text-[#2E7D32]">Semua &rarr;</button>
+              </div>
+              <div class="space-y-3">
+                ${state.announcements.slice(0, 4).map((a) => `
+                  <div data-nav="pengumuman" class="bg-white rounded-2xl p-4 border border-[#E8ECE8] shadow-sm hover:border-[#4CAF50] cursor-pointer">
+                    <div class="flex justify-between text-[11px] mb-1.5">
+                      <span class="font-bold px-2 py-0.5 rounded-full ${a.important ? 'bg-amber-100 text-amber-800' : 'bg-[#E8ECE8] text-[#1B5E20]'}">${a.important ? 'Penting' : esc(a.type)}</span>
+                      <span class="text-slate-400">${esc(a.date)}</span>
+                    </div>
+                    <h3 class="font-bold text-sm text-[#1B5E20] line-clamp-2">${esc(a.title)}</h3>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-2xl font-bold text-[#1B5E20]">Galeri Kegiatan Desa</h2>
+              <button data-nav="galeri" class="text-sm font-semibold text-[#2E7D32]">Lihat Galeri &rarr;</button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              ${photos.map((g) => `
+                <div data-lightbox="${esc(g.id)}" class="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-200 cursor-pointer shadow-sm">
+                  <img src="${esc(g.url)}" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent flex items-end p-3">
+                    <p class="text-white text-xs font-medium line-clamp-1">${esc(g.title)}</p>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </section>
+        </div>`;
+    }
+
+    function renderNewsCard(n) {
+      return `
+        <article data-news-id="${esc(n.id)}" class="bg-white rounded-2xl overflow-hidden shadow-sm border border-[#E8ECE8] hover:shadow-md hover:border-[#4CAF50] transition cursor-pointer flex flex-col">
+          <div class="aspect-[16/10] bg-slate-200 relative overflow-hidden">
+            <img src="${esc(n.image || 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80')}" class="w-full h-full object-cover" />
+            <span class="absolute top-3 left-3 bg-[#1B5E20]/90 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full">${esc(n.category)}</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col">
+            <div class="text-xs text-slate-400 mb-1.5">${esc(n.date)} • ${esc(n.author)}</div>
+            <h3 class="font-bold text-[#1B5E20] text-sm sm:text-base mb-1.5 line-clamp-2">${esc(n.title)}</h3>
+            <p class="text-xs text-slate-600 line-clamp-3 flex-1">${esc(n.summary)}</p>
+          </div>
+        </article>`;
+    }
+
+    function renderPublicBody() {
+      const s = state.settings;
+      switch (state.publicPage) {
+        case 'profil':
+          return `
+            <div class="max-w-7xl mx-auto px-4 py-12 space-y-8">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Profil Desa Awin</h1><p class="text-sm text-slate-500">${esc(s.subdistrict)}, ${esc(s.regency)}, ${esc(s.province)}</p></div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-6 border border-[#E8ECE8]"><h2 class="text-xl font-bold text-[#1B5E20] mb-3">Sejarah Desa</h2><p class="text-slate-600 leading-relaxed whitespace-pre-line">${esc(s.history)}</p></div>
+                <div class="bg-white rounded-2xl p-6 border border-[#E8ECE8]"><h2 class="text-xl font-bold text-[#1B5E20] mb-3">Kondisi Geografis & Batas Wilayah</h2><p class="text-slate-600 leading-relaxed mb-4">${esc(s.geography)}</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div class="bg-[#F5F7F5] rounded-xl p-3"><div class="text-xs font-bold text-[#2E7D32]">Utara</div>${esc(s.borders.north)}</div>
+                    <div class="bg-[#F5F7F5] rounded-xl p-3"><div class="text-xs font-bold text-[#2E7D32]">Selatan</div>${esc(s.borders.south)}</div>
+                    <div class="bg-[#F5F7F5] rounded-xl p-3"><div class="text-xs font-bold text-[#2E7D32]">Timur</div>${esc(s.borders.east)}</div>
+                    <div class="bg-[#F5F7F5] rounded-xl p-3"><div class="text-xs font-bold text-[#2E7D32]">Barat</div>${esc(s.borders.west)}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-white rounded-2xl p-6 border border-[#E8ECE8] flex flex-wrap gap-3 text-sm font-semibold">
+                <span class="bg-[#E8ECE8] text-[#1B5E20] px-4 py-2 rounded-full">Total Penduduk: ${Number(s.stats.population).toLocaleString('id-ID')} Jiwa</span>
+                <span class="bg-blue-50 text-blue-700 px-4 py-2 rounded-full">Laki-laki: ${Number(s.stats.male).toLocaleString('id-ID')}</span>
+                <span class="bg-pink-50 text-pink-700 px-4 py-2 rounded-full">Perempuan: ${Number(s.stats.female).toLocaleString('id-ID')}</span>
+                <span class="bg-emerald-50 text-emerald-700 px-4 py-2 rounded-full">Kepala Keluarga: ${Number(s.stats.families).toLocaleString('id-ID')} KK</span>
+              </div>
+            </div>`;
+        case 'pemerintahan': {
+          const lv = (l) => state.officials.filter((o) => Number(o.level) === l);
+          const card = (p, hi = false) => `
+            <div class="rounded-2xl p-4 text-center border shadow-sm ${hi ? 'bg-[#1B5E20] text-white border-[#1B5E20]' : 'bg-white border-[#E8ECE8]'}">
+              <img src="${esc(p.photo)}" class="w-20 h-20 rounded-full object-cover mx-auto mb-3 border-2 border-white shadow" />
+              <h4 class="font-bold text-sm ${hi ? 'text-white' : 'text-[#1B5E20]'}">${esc(p.name)}</h4>
+              <p class="text-xs ${hi ? 'text-[#81C784]' : 'text-slate-500'}">${esc(p.role)}</p>
+            </div>`;
+          return `
+            <div class="max-w-7xl mx-auto px-4 py-12 space-y-8">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Pemerintahan Desa</h1><p class="text-sm text-slate-500">Bagan Struktur Organisasi & Perangkat ${esc(s.villageName)}</p></div>
+              <div class="bg-white rounded-3xl p-6 sm:p-10 border border-[#E8ECE8] flex flex-col items-center space-y-6">
+                <div class="w-full max-w-xs">${lv(1).map((p) => card(p, true)).join('')}</div>
+                <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
+                <div class="w-full max-w-xs">${lv(2).map((p) => card(p)).join('')}</div>
+                <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
+                <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${lv(3).map((p) => card(p)).join('')}</div>
+                <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
+                <div class="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">${lv(4).map((p) => card(p)).join('')}</div>
+              </div>
+            </div>`;
+        }
+        case 'visimisi':
+          return `
+            <div class="max-w-5xl mx-auto px-4 py-12 space-y-8">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Visi & Misi</h1><p class="text-sm text-slate-500">Arah Pembangunan Resmi ${esc(s.villageName)}</p></div>
+              <div class="bg-gradient-to-br from-[#1B5E20] to-[#2E7D32] text-white rounded-3xl p-8 sm:p-12 text-center shadow-md">
+                <span class="inline-block text-xs font-bold uppercase tracking-widest text-[#81C784] bg-white/10 px-3 py-1 rounded-full mb-4">Visi Desa Awin</span>
+                <blockquote class="text-xl sm:text-3xl font-bold leading-snug">“${esc(s.vision)}”</blockquote>
+              </div>
+              <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8ECE8] space-y-3">
+                <h2 class="text-xl font-bold text-[#1B5E20] mb-3">Misi Resmi</h2>
+                ${(s.missions || []).map((m, i) => `
+                  <div class="flex items-start gap-3 p-4 rounded-2xl bg-[#F5F7F5] border border-[#E8ECE8]">
+                    <div class="w-7 h-7 rounded-full bg-[#1B5E20] text-white font-bold text-xs flex items-center justify-center shrink-0">${i + 1}</div>
+                    <p class="text-slate-700 text-sm sm:text-base">${esc(m)}</p>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        case 'berita': {
+          const filtered = state.news.filter((n) => n.status === 'published').filter((n) => {
+            const matchCat = state.newsCategory === 'Semua' || n.category === state.newsCategory;
+            const q = state.newsSearch.trim().toLowerCase();
+            return matchCat && (!q || (n.title || '').toLowerCase().includes(q) || (n.summary || '').toLowerCase().includes(q));
+          });
+          return `
+            <div class="max-w-7xl mx-auto px-4 py-12 space-y-6">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Berita Desa</h1><p class="text-sm text-slate-500">Kabar terbaru kegiatan pemerintahan & masyarakat Desa Awin</p></div>
+              <div class="bg-white rounded-2xl p-4 border border-[#E8ECE8] space-y-3">
+                <input id="public-news-search" value="${esc(state.newsSearch)}" placeholder="Cari berita..." class="w-full px-4 py-2.5 rounded-xl bg-[#F5F7F5] border border-[#E8ECE8] text-sm" />
+                <div class="flex flex-wrap gap-2">
+                  ${NEWS_CATEGORIES.map((c) => `<button data-cat="${esc(c)}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold ${state.newsCategory === c ? 'bg-[#1B5E20] text-white' : 'bg-[#F5F7F5] text-slate-600 hover:bg-[#E8ECE8]'}">${esc(c)}</button>`).join('')}
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${filtered.map((n) => renderNewsCard(n)).join('') || '<p class="text-slate-500 text-sm">Berita tidak ditemukan.</p>'}</div>
+            </div>`;
+        }
+        case 'potensi':
+          return `
+            <div class="max-w-7xl mx-auto px-4 py-12 space-y-8">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Potensi Desa</h1><p class="text-sm text-slate-500">Pertanian, perkebunan, UMKM, wisata, dan budaya Desa Awin</p></div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                ${state.potentials.map((p) => `
+                  <div class="bg-white rounded-3xl overflow-hidden border border-[#E8ECE8] shadow-sm">
+                    <div class="aspect-[16/9] relative bg-slate-200"><img src="${esc(p.image)}" class="w-full h-full object-cover" /><span class="absolute top-3 left-3 bg-[#1B5E20] text-white text-xs font-semibold px-3 py-1 rounded-full">${esc(p.category)}</span></div>
+                    <div class="p-6"><h3 class="text-xl font-bold text-[#1B5E20] mb-2">${esc(p.title)}</h3><p class="text-sm text-slate-600">${esc(p.description)}</p></div>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        case 'galeri': {
+          const items = state.gallery.filter((g) => state.galleryFilter === 'all' || g.type === state.galleryFilter);
+          return `
+            <div class="max-w-7xl mx-auto px-4 py-12 space-y-6">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Galeri Dokumentasi</h1><p class="text-sm text-slate-500">Foto dan video kegiatan Desa Awin</p></div>
+              <div class="flex gap-2">
+                ${[{id:'all',l:'Semua'},{id:'photo',l:'Foto'},{id:'video',l:'Video'}].map((t) => `<button data-gal-filter="${t.id}" class="px-4 py-2 rounded-xl text-sm font-semibold ${state.galleryFilter === t.id ? 'bg-[#1B5E20] text-white' : 'bg-white border border-[#E8ECE8] text-slate-600'}">${t.l}</button>`).join('')}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                ${items.map((g) => `
+                  <div class="bg-white rounded-2xl overflow-hidden border border-[#E8ECE8] shadow-sm">
+                    ${g.type === 'video' ? `<div class="aspect-video bg-black"><iframe src="${esc(g.url)}" class="w-full h-full" allowfullscreen></iframe></div>` : `<img data-lightbox="${esc(g.id)}" src="${esc(g.url)}" class="aspect-[4/3] w-full object-cover cursor-pointer" />`}
+                    <div class="p-4 flex justify-between items-center"><span class="font-semibold text-sm text-[#1B5E20] truncate">${esc(g.title)}</span><span class="text-xs text-slate-400">${esc(g.date)}</span></div>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        }
+        case 'pengumuman':
+          return `
+            <div class="max-w-5xl mx-auto px-4 py-12 space-y-6">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Informasi & Pengumuman</h1><p class="text-sm text-slate-500">Pelayanan administrasi & pengumuman resmi desa</p></div>
+              <div class="bg-[#1B5E20] text-white rounded-2xl p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div><div class="text-xs uppercase text-[#81C784] font-bold">Jam Pelayanan</div><div class="font-bold text-base">${esc(s.contact.hours)}</div></div>
+                <a href="https://wa.me/${esc(s.contact.whatsapp)}" target="_blank" class="bg-[#4CAF50] hover:bg-emerald-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl">Tanya via WhatsApp</a>
+              </div>
+              <div class="space-y-4">
+                ${state.announcements.map((a) => `
+                  <div class="bg-white rounded-2xl p-6 border border-[#E8ECE8] shadow-sm">
+                    <div class="flex justify-between items-center mb-2">
+                      <span class="text-xs font-bold px-3 py-1 rounded-full ${a.important ? 'bg-amber-100 text-amber-800' : 'bg-[#E8ECE8] text-[#1B5E20]'}">${a.important ? 'Penting' : esc(a.type)}</span>
+                      <span class="text-xs text-slate-400">${esc(a.date)}</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-[#1B5E20] mb-1">${esc(a.title)}</h3>
+                    <p class="text-sm text-slate-600">${esc(a.content)}</p>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        case 'kontak':
+          return `
+            <div class="max-w-7xl mx-auto px-4 py-12 space-y-8">
+              <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Kontak Desa</h1><p class="text-sm text-slate-500">Alamat dan lokasi Kantor ${esc(s.villageName)}</p></div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4 text-sm">
+                  <div><strong class="text-[#1B5E20]">Alamat:</strong><p class="text-slate-600 mt-1">${esc(s.contact.address)}</p></div>
+                  <div><strong class="text-[#1B5E20]">Telepon / WA:</strong><p class="text-slate-600 mt-1">${esc(s.contact.phone)}</p></div>
+                  <div><strong class="text-[#1B5E20]">Email:</strong><p class="text-slate-600 mt-1">${esc(s.contact.email)}</p></div>
+                  <div><strong class="text-[#1B5E20]">Jam Operasional:</strong><p class="text-slate-600 mt-1">${esc(s.contact.hours)}</p></div>
+                  <a href="https://wa.me/${esc(s.contact.whatsapp)}" target="_blank" class="inline-block bg-[#4CAF50] text-white font-bold px-5 py-2.5 rounded-xl">Chat WhatsApp Resmi</a>
+                </div>
+                <div class="lg:col-span-7 bg-white rounded-2xl p-3 border border-[#E8ECE8] min-h-[360px]">
+                  <iframe src="${esc(s.contact.mapEmbedUrl)}" class="w-full h-full min-h-[340px] rounded-xl border-0"></iframe>
+                </div>
+              </div>
+            </div>`;
+        default:
+          return renderHomePage();
+      }
+    }
+
+    // =========================================================================
+    // RENDERER: LOGIN & ADMIN CMS
+    // =========================================================================
+    function renderLoginView() {
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 bg-[#F5F7F5]">
+          <div class="max-w-md w-full bg-white rounded-3xl shadow-lg border border-[#E8ECE8] p-8">
+            <button data-action="go-public" class="text-xs font-semibold text-slate-500 hover:text-[#1B5E20] flex items-center gap-1 mb-6">&larr; Kembali ke Website Publik</button>
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-12 h-12 rounded-2xl bg-[#1B5E20] text-white flex items-center justify-center"><i data-lucide="shield-check" class="w-6 h-6"></i></div>
+              <div><h1 class="text-xl font-extrabold text-[#1B5E20]">Login Operator CMS</h1><p class="text-xs text-slate-500">Panel Pengelolaan ${esc(state.settings.villageName)}</p></div>
+            </div>
+            <form id="login-form" class="space-y-4">
+              <div><label class="block text-xs font-semibold mb-1">Email</label><input id="login-email" type="email" required value="admin@desaawin.id" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Kata Sandi</label><input id="login-password" type="password" required value="desaawin2026" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-[#1B5E20] hover:bg-[#2E7D32] text-white font-bold text-sm">Masuk ke Dashboard</button>
+            </form>
+            <div class="mt-6 p-4 rounded-2xl bg-[#F5F7F5] border border-[#E8ECE8] text-xs space-y-1">
+              <div class="font-bold text-[#1B5E20]">Akun Demo / Pengujian:</div>
+              <div>Super Admin: <code class="font-mono">admin@desaawin.id / desaawin2026</code></div>
+              <div>Operator Desa: <code class="font-mono">operator@desaawin.id / operator2026</code></div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    const ADMIN_MENU = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'profile', label: 'Profil & Sejarah', icon: 'file-text' },
+      { id: 'officials', label: 'Perangkat Desa', icon: 'users' },
+      { id: 'structure', label: 'Struktur Organisasi', icon: 'building-2' },
+      { id: 'visimisi', label: 'Visi & Misi', icon: 'target' },
+      { id: 'news', label: 'Berita Desa', icon: 'newspaper' },
+      { id: 'announcements', label: 'Pengumuman', icon: 'megaphone' },
+      { id: 'potentials', label: 'Potensi Desa', icon: 'sprout' },
+      { id: 'gallery', label: 'Galeri Foto/Video', icon: 'image' },
+      { id: 'contacts', label: 'Kontak Desa', icon: 'phone' }
+    ];
+
+    function renderAdminTabContent() {
+      const s = state.settings;
+      switch (state.adminTab) {
+        case 'dashboard': {
+          const pub = state.news.filter((n) => n.status === 'published').length;
+          const drf = state.news.filter((n) => n.status === 'draft').length;
+          return `
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              ${[
+                { l: 'Berita Terbit', v: pub, t: 'news' },
+                { l: 'Berita Draft', v: drf, t: 'news' },
+                { l: 'Pengumuman', v: state.announcements.length, t: 'announcements' },
+                { l: 'Galeri', v: state.gallery.length, t: 'gallery' },
+                { l: 'Perangkat Desa', v: state.officials.length, t: 'officials' }
+              ].map((c) => `
+                <button data-admin-tab="${c.t}" class="bg-white rounded-2xl p-5 border border-[#E8ECE8] shadow-sm text-left hover:border-[#4CAF50]">
+                  <div class="text-xs font-bold text-[#2E7D32] mb-1">${c.l}</div>
+                  <div class="text-3xl font-extrabold text-[#1B5E20]">${c.v}</div>
+                </button>`).join('')}
+            </div>`;
+        }
+        case 'profile':
+          return `
+            <form id="admin-profile-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4 max-w-3xl">
+              <h2 class="font-bold text-[#1B5E20] text-lg">Edit Profil & Sejarah Desa</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label class="text-xs font-semibold">Nama Kepala Desa</label><input name="headName" value="${esc(s.headName)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+                <div><label class="text-xs font-semibold">Total Penduduk</label><input name="population" type="number" value="${esc(s.stats.population)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+              </div>
+              <div><label class="text-xs font-semibold">Sambutan Kepala Desa</label><textarea name="headGreeting" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.headGreeting)}</textarea></div>
+              <div><label class="text-xs font-semibold">Sejarah Desa</label><textarea name="history" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.history)}</textarea></div>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1B5E20] text-white text-sm font-bold">Simpan Perubahan</button>
+            </form>`;
+        case 'visimisi':
+          return `
+            <form id="admin-visimisi-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4 max-w-3xl">
+              <h2 class="font-bold text-[#1B5E20] text-lg">Edit Visi & Misi</h2>
+              <div><label class="text-xs font-semibold">Visi Resmi</label><textarea name="vision" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.vision)}</textarea></div>
+              <div><label class="text-xs font-semibold">Misi (satu baris per poin)</label><textarea name="missions" rows="6" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc((s.missions || []).join('\n'))}</textarea></div>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1B5E20] text-white text-sm font-bold">Simpan Visi & Misi</button>
+            </form>`;
+        case 'contacts':
+          return `
+            <form id="admin-contacts-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4 max-w-3xl">
+              <h2 class="font-bold text-[#1B5E20] text-lg">Edit Informasi Kontak</h2>
+              <div><label class="text-xs font-semibold">Alamat Kantor Desa</label><input name="address" value="${esc(s.contact.address)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label class="text-xs font-semibold">Telepon</label><input name="phone" value="${esc(s.contact.phone)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+                <div><label class="text-xs font-semibold">WhatsApp (mis: 62812...)</label><input name="whatsapp" value="${esc(s.contact.whatsapp)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+                <div><label class="text-xs font-semibold">Email</label><input name="email" value="${esc(s.contact.email)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+                <div><label class="text-xs font-semibold">Jam Pelayanan</label><input name="hours" value="${esc(s.contact.hours)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+              </div>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1B5E20] text-white text-sm font-bold">Simpan Kontak</button>
+            </form>`;
+        case 'officials': {
+          const ed = state.officials.find((o) => o.id === state.editingOfficialId) || {};
+          return `
+            <div class="space-y-6">
+              <form id="admin-official-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4">
+                <h2 class="font-bold text-[#1B5E20]">${ed.id ? 'Edit Perangkat Desa' : 'Tambah Perangkat Desa'}</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <input required name="name" value="${esc(ed.name || '')}" placeholder="Nama Lengkap" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <input required name="role" value="${esc(ed.role || '')}" placeholder="Jabatan" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <select name="level" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">
+                    ${[1,2,3,4].map((l) => `<option value="${l}" ${Number(ed.level || 3) === l ? 'selected' : ''}>Level ${l}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <input name="photo" id="official-photo-url" value="${esc(ed.photo || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80')}" placeholder="URL Foto atau Upload" class="flex-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <label class="px-4 py-2 rounded-xl bg-[#E8ECE8] text-[#1B5E20] text-xs font-bold cursor-pointer">Upload Foto<input type="file" id="official-photo-file" accept="image/*" class="hidden" /></label>
+                  <button type="submit" class="px-5 py-2 rounded-xl bg-[#1B5E20] text-white text-xs font-bold">${ed.id ? 'Simpan' : 'Tambah'}</button>
+                </div>
+              </form>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${state.officials.map((o) => `
+                  <div class="bg-white rounded-2xl p-4 border border-[#E8ECE8] flex items-center gap-3">
+                    <img src="${esc(o.photo)}" class="w-12 h-12 rounded-full object-cover shrink-0" />
+                    <div class="flex-1 min-w-0"><div class="font-bold text-sm text-[#1B5E20] truncate">${esc(o.name)}</div><div class="text-xs text-slate-500 truncate">${esc(o.role)} (Lv ${o.level})</div></div>
+                    <button data-edit-official="${esc(o.id)}" class="p-1.5 rounded-lg bg-blue-50 text-blue-700"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                    <button data-del-official="${esc(o.id)}" class="p-1.5 rounded-lg bg-red-50 text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        }
+        case 'structure':
+          return `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${[1,2,3,4].map((lv) => `
+                <div class="bg-white rounded-2xl p-5 border border-[#E8ECE8] space-y-2.5">
+                  <h3 class="font-bold text-sm text-[#1B5E20]">Level ${lv}</h3>
+                  ${state.officials.filter((o) => Number(o.level) === lv).map((o) => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F5F7F5]">
+                      <div class="text-xs font-semibold text-[#1B5E20] truncate">${esc(o.name)} <span class="text-slate-500 font-normal">- ${esc(o.role)}</span></div>
+                      <select data-move-official="${esc(o.id)}" class="text-xs bg-white border border-[#E8ECE8] rounded px-2 py-1">
+                        ${[1,2,3,4].map((x) => `<option value="${x}" ${Number(o.level) === x ? 'selected' : ''}>Lv ${x}</option>`).join('')}
+                      </select>
+                    </div>`).join('') || '<p class="text-xs text-slate-400">Kosong</p>'}
+                </div>`).join('')}
+            </div>`;
+        case 'news': {
+          const ed = state.news.find((n) => n.id === state.editingNewsId) || {};
+          return `
+            <div class="space-y-6">
+              <form id="admin-news-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4">
+                <h2 class="font-bold text-[#1B5E20]">${ed.id ? 'Edit Berita' : 'Tulis Berita Baru'}</h2>
+                <input required name="title" value="${esc(ed.title || '')}" placeholder="Judul Berita" class="w-full px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <select name="category" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">
+                    ${NEWS_CATEGORIES.filter((c) => c !== 'Semua').map((c) => `<option value="${c}" ${ed.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                  <input type="date" name="date" value="${esc(ed.date || new Date().toISOString().slice(0, 10))}" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <input name="author" value="${esc(ed.author || 'Operator Desa')}" placeholder="Penulis" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <input name="image" id="news-image-url" value="${esc(ed.image || '')}" placeholder="URL Foto Utama atau Upload" class="flex-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <label class="px-4 py-2 rounded-xl bg-[#E8ECE8] text-[#1B5E20] text-xs font-bold cursor-pointer">Upload Foto<input type="file" id="news-image-file" accept="image/*" class="hidden" /></label>
+                </div>
+                <input name="summary" value="${esc(ed.summary || '')}" placeholder="Ringkasan singkat" class="w-full px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                <textarea required name="content" rows="4" placeholder="Isi lengkap berita..." class="w-full px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(ed.content || '')}</textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" data-status="published" class="px-4 py-2 rounded-xl bg-[#1B5E20] text-white text-xs font-bold">Publikasikan</button>
+                  <button type="submit" data-status="draft" class="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Simpan Draft</button>
+                  <button type="button" id="preview-news-btn" class="px-4 py-2 rounded-xl bg-[#E8ECE8] text-[#1B5E20] text-xs font-bold">Pratinjau</button>
+                </div>
+              </form>
+              <div class="bg-white rounded-2xl p-5 border border-[#E8ECE8] space-y-2">
+                ${state.news.map((n) => `
+                  <div class="flex items-center justify-between gap-3 py-2.5 border-b border-[#E8ECE8] last:border-0">
+                    <div class="min-w-0"><div class="font-semibold text-sm text-[#1B5E20] truncate">${esc(n.title)}</div><div class="text-xs text-slate-400">${esc(n.date)} • ${esc(n.category)} • <span class="${n.status === 'published' ? 'text-emerald-700' : 'text-amber-600'} font-bold">${n.status}</span></div></div>
+                    <div class="flex gap-1 shrink-0">
+                      <button data-edit-news="${esc(n.id)}" class="p-1.5 rounded-lg bg-blue-50 text-blue-700"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                      <button data-del-news="${esc(n.id)}" class="p-1.5 rounded-lg bg-red-50 text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        }
+        case 'announcements': {
+          const ed = state.announcements.find((a) => a.id === state.editingAnnouncementId) || {};
+          return `
+            <div class="space-y-6">
+              <form id="admin-ann-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4">
+                <h2 class="font-bold text-[#1B5E20]">${ed.id ? 'Edit Pengumuman' : 'Tambah Pengumuman'}</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <input required name="title" value="${esc(ed.title || '')}" placeholder="Judul Pengumuman" class="md:col-span-2 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <select name="type" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">
+                    <option value="Pengumuman" ${ed.type === 'Pengumuman' ? 'selected' : ''}>Pengumuman</option>
+                    <option value="Pelayanan" ${ed.type === 'Pelayanan' ? 'selected' : ''}>Pelayanan</option>
+                    <option value="Informasi" ${ed.type === 'Informasi' ? 'selected' : ''}>Informasi</option>
+                  </select>
+                </div>
+                <textarea required name="content" rows="3" placeholder="Isi pengumuman..." class="w-full px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(ed.content || '')}</textarea>
+                <div class="flex justify-between items-center">
+                  <label class="text-xs font-semibold flex items-center gap-2"><input type="checkbox" name="important" ${ed.important ? 'checked' : ''} /> Penting</label>
+                  <button type="submit" class="px-5 py-2 rounded-xl bg-[#1B5E20] text-white text-xs font-bold">Simpan</button>
+                </div>
+              </form>
+              <div class="space-y-3">
+                ${state.announcements.map((a) => `
+                  <div class="bg-white rounded-2xl p-4 border border-[#E8ECE8] flex justify-between gap-4">
+                    <div><div class="font-bold text-sm text-[#1B5E20]">${esc(a.title)}</div><div class="text-xs text-slate-500 mt-0.5">${esc(a.content)}</div></div>
+                    <div class="flex gap-1 shrink-0">
+                      <button data-edit-ann="${esc(a.id)}" class="p-1.5 rounded-lg bg-blue-50 text-blue-700"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                      <button data-del-ann="${esc(a.id)}" class="p-1.5 rounded-lg bg-red-50 text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        }
+        case 'potentials': {
+          const ed = state.potentials.find((p) => p.id === state.editingPotentialId) || {};
+          return `
+            <div class="space-y-6">
+              <form id="admin-pot-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4">
+                <h2 class="font-bold text-[#1B5E20]">${ed.id ? 'Edit Potensi Desa' : 'Tambah Potensi Desa'}</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input required name="title" value="${esc(ed.title || '')}" placeholder="Judul Potensi" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <input required name="category" value="${esc(ed.category || '')}" placeholder="Kategori (Pertanian/UMKM/Wisata)" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                </div>
+                <input name="image" value="${esc(ed.image || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80')}" placeholder="URL Foto" class="w-full px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                <textarea required name="description" rows="3" placeholder="Deskripsi..." class="w-full px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(ed.description || '')}</textarea>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-[#1B5E20] text-white text-xs font-bold">Simpan</button>
+              </form>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ${state.potentials.map((p) => `
+                  <div class="bg-white rounded-2xl p-4 border border-[#E8ECE8] flex justify-between gap-3">
+                    <div><div class="text-xs font-bold text-[#2E7D32]">${esc(p.category)}</div><div class="font-bold text-sm text-[#1B5E20]">${esc(p.title)}</div></div>
+                    <div class="flex gap-1 shrink-0">
+                      <button data-edit-pot="${esc(p.id)}" class="p-1.5 rounded-lg bg-blue-50 text-blue-700"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                      <button data-del-pot="${esc(p.id)}" class="p-1.5 rounded-lg bg-red-50 text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        }
+        case 'gallery':
+          return `
+            <div class="space-y-6">
+              <form id="admin-gal-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4">
+                <h2 class="font-bold text-[#1B5E20]">Tambah Foto / Video Galeri</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <input required name="title" placeholder="Judul dokumentasi" class="md:col-span-2 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <select name="type" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm"><option value="photo">Foto</option><option value="video">Video</option></select>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <input required name="url" id="gal-url-input" placeholder="URL Foto / Embed Video" class="flex-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
+                  <label class="px-4 py-2 rounded-xl bg-[#E8ECE8] text-[#1B5E20] text-xs font-bold cursor-pointer">Upload Foto<input type="file" id="gal-file-input" accept="image/*" class="hidden" /></label>
+                  <button type="submit" class="px-5 py-2 rounded-xl bg-[#1B5E20] text-white text-xs font-bold">Simpan</button>
+                </div>
+              </form>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${state.gallery.map((g) => `
+                  <div class="bg-white rounded-2xl overflow-hidden border border-[#E8ECE8]">
+                    ${g.type === 'video' ? `<div class="aspect-video bg-black flex items-center justify-center text-white text-xs">Video Embed</div>` : `<img src="${esc(g.url)}" class="aspect-[4/3] w-full object-cover" />`}
+                    <div class="p-3 flex justify-between items-center"><span class="text-xs font-semibold text-[#1B5E20] truncate">${esc(g.title)}</span><button data-del-gal="${esc(g.id)}" class="p-1.5 rounded-lg bg-red-50 text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>
+                  </div>`).join('')}
+              </div>
+            </div>`;
+        default: return '';
+      }
+    }
+
+    function renderAdminView() {
+      const curLabel = ADMIN_MENU.find((m) => m.id === state.adminTab)?.label || 'Dashboard';
+      return `
+        <div class="flex w-full min-h-screen">
+          ${state.adminSidebarOpen ? `<div data-action="close-admin-sidebar" class="fixed inset-0 z-40 bg-black/40 lg:hidden"></div>` : ''}
+          <aside class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#1B5E20] text-white flex flex-col transition-transform ${state.adminSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}">
+            <div class="p-5 border-b border-white/15 flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="landmark" class="w-5 h-5 text-[#81C784]"></i></div>
+              <div><div class="font-bold text-sm">CMS ${esc(state.settings.villageName)}</div><div class="text-[11px] text-[#81C784]">${esc(state.adminRole)}</div></div>
+            </div>
+            <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+              ${ADMIN_MENU.map((m) => `
+                <button data-admin-tab="${m.id}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${state.adminTab === m.id ? 'bg-white text-[#1B5E20] shadow-sm' : 'text-white/85 hover:bg-white/10'}">
+                  <i data-lucide="${m.icon}" class="w-4 h-4"></i><span>${m.label}</span>
+                </button>`).join('')}
+            </nav>
+            <div class="p-3 border-t border-white/15 space-y-1.5">
+              <div class="px-3 text-[11px] text-white/65 truncate">${esc(state.adminEmail)}</div>
+              <button data-action="go-public" class="w-full px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-left">Lihat Website Publik</button>
+              <button data-action="logout" class="w-full px-3.5 py-2 rounded-xl text-xs font-semibold text-red-200 hover:bg-red-500/20 text-left">Keluar</button>
+            </div>
+          </aside>
+          <div class="flex-1 flex flex-col min-w-0">
+            <header class="bg-white border-b border-[#E8ECE8] h-14 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+              <div class="flex items-center gap-3">
+                <button data-action="open-admin-sidebar" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                <h1 class="font-bold text-[#1B5E20]">${esc(curLabel)}</h1>
+              </div>
+              <span class="text-xs font-semibold bg-[#E8ECE8] text-[#1B5E20] px-3 py-1 rounded-full">${esc(state.adminRole)}</span>
+            </header>
+            <main class="p-4 sm:p-6 lg:p-8 flex-1">${renderAdminTabContent()}</main>
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // MAIN RENDER & EVENT BINDING
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      if (state.mode === 'login') {
+        root.innerHTML = renderLoginView();
+      } else if (state.mode === 'admin' && state.isAdminLoggedIn) {
+        root.innerHTML = renderAdminView();
+      } else {
+        root.innerHTML = `
+          ${renderPublicHeader()}
+          <main class="flex-1">${renderPublicBody()}</main>
+          <footer class="bg-[#1B5E20] text-white mt-12 py-8 px-4">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-white/80">
+              <span>© ${new Date().getFullYear()} Pemerintah ${esc(state.settings.villageName)}, ${esc(state.settings.subdistrict)}, ${esc(state.settings.regency)}, ${esc(state.settings.province)}.</span>
+              <button data-action="go-login" class="hover:text-white font-semibold flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Portal Operator</button>
+            </div>
+          </footer>`;
+      }
+      lucide.createIcons();
+      bindEvents();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-nav]').forEach((el) => {
+        el.onclick = () => { state.publicPage = el.dataset.nav; state.mode = 'public'; state.mobileMenuOpen = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      });
+      document.querySelectorAll('[data-action="go-login"]').forEach((el) => el.onclick = () => { state.mode = state.isAdminLoggedIn ? 'admin' : 'login'; render(); });
+      document.querySelectorAll('[data-action="go-public"]').forEach((el) => el.onclick = () => { state.mode = 'public'; render(); });
+      document.querySelectorAll('[data-action="toggle-mobile-menu"]').forEach((el) => el.onclick = () => { state.mobileMenuOpen = !state.mobileMenuOpen; render(); });
+      document.querySelectorAll('[data-action="open-admin-sidebar"]').forEach((el) => el.onclick = () => { state.adminSidebarOpen = true; render(); });
+      document.querySelectorAll('[data-action="close-admin-sidebar"]').forEach((el) => el.onclick = () => { state.adminSidebarOpen = false; render(); });
+      document.querySelectorAll('[data-action="logout"]').forEach((el) => el.onclick = async () => {
+        if (firebaseActive && auth) try { await signOut(auth); } catch {}
+        state.isAdminLoggedIn = false; state.mode = 'public'; render(); showToast('Anda telah keluar.');
+      });
+      document.querySelectorAll('[data-admin-tab]').forEach((el) => {
+        el.onclick = () => { state.adminTab = el.dataset.adminTab; state.adminSidebarOpen = false; render(); };
+      });
+      document.querySelectorAll('[data-cat]').forEach((el) => el.onclick = () => { state.newsCategory = el.dataset.cat; render(); });
+      document.querySelectorAll('[data-gal-filter]').forEach((el) => el.onclick = () => { state.galleryFilter = el.dataset.galFilter; render(); });
+      document.querySelectorAll('[data-news-id]').forEach((el) => el.onclick = () => {
+        const item = state.news.find((n) => n.id === el.dataset.newsId);
+        if (item) openNewsModal(item);
+      });
+      document.querySelectorAll('[data-lightbox]').forEach((el) => el.onclick = () => {
+        const item = state.gallery.find((g) => g.id === el.dataset.lightbox);
+        if (item) openLightbox(item);
+      });
+
+      const searchEl = document.getElementById('public-news-search');
+      if (searchEl) searchEl.oninput = (e) => { state.newsSearch = e.target.value; render(); document.getElementById('public-news-search')?.focus(); };
+
+      // Login
+      const loginForm = document.getElementById('login-form');
+      if (loginForm) loginForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const pw = document.getElementById('login-password').value;
+        if ((email === 'admin@desaawin.id' && pw === 'desaawin2026') || (email === 'operator@desaawin.id' && pw === 'operator2026')) {
+          state.isAdminLoggedIn = true; state.adminEmail = email; state.adminRole = email.startsWith('admin') ? 'Super Admin' : 'Operator Desa';
+          state.mode = 'admin'; render(); showToast(`Berhasil masuk sebagai ${state.adminRole}`); return;
+        }
+        try {
+          if (firebaseActive && auth) {
+            await signInWithEmailAndPassword(auth, email, pw);
+            state.isAdminLoggedIn = true; state.adminEmail = email; state.adminRole = 'Operator Desa';
+            state.mode = 'admin'; render(); showToast('Berhasil login Firebase.');
+          } else showToast('Email atau kata sandi tidak sesuai.', 'error');
+        } catch { showToast('Email atau kata sandi tidak sesuai.', 'error'); }
+      };
+
+      // Admin forms
+      const profForm = document.getElementById('admin-profile-form');
+      if (profForm) profForm.onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(profForm);
+        await saveSettingsData({ ...state.settings, headName: fd.get('headName'), headGreeting: fd.get('headGreeting'), history: fd.get('history'), stats: { ...state.settings.stats, population: Number(fd.get('population')) || 0 } });
+        showToast('Profil & Sejarah disimpan.'); render();
+      };
+      const vmForm = document.getElementById('admin-visimisi-form');
+      if (vmForm) vmForm.onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(vmForm);
+        await saveSettingsData({ ...state.settings, vision: fd.get('vision'), missions: fd.get('missions').split('\n').map((x) => x.trim()).filter(Boolean) });
+        showToast('Visi & Misi disimpan.'); render();
+      };
+      const ctForm = document.getElementById('admin-contacts-form');
+      if (ctForm) ctForm.onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(ctForm);
+        await saveSettingsData({ ...state.settings, contact: { ...state.settings.contact, address: fd.get('address'), phone: fd.get('phone'), whatsapp: fd.get('whatsapp'), email: fd.get('email'), hours: fd.get('hours') } });
+        showToast('Kontak Desa disimpan.'); render();
+      };
+
+      // Officials
+      const offFile = document.getElementById('official-photo-file');
+      if (offFile) offFile.onchange = async (e) => { const f = e.target.files?.[0]; if (f) { document.getElementById('official-photo-url').value = await uploadImageAsset(f, 'officials'); showToast('Foto perangkat dimuat.'); } };
+      const offForm = document.getElementById('admin-official-form');
+      if (offForm) offForm.onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(offForm);
+        const payload = { name: fd.get('name'), role: fd.get('role'), level: Number(fd.get('level')), photo: fd.get('photo') };
+        if (state.editingOfficialId) { await saveDocItem('officials', state.editingOfficialId, payload); state.editingOfficialId = null; showToast('Perangkat diperbarui.'); }
+        else { await createDocItem('officials', payload); showToast('Perangkat ditambahkan.'); }
+        render();
+      };
+      document.querySelectorAll('[data-edit-official]').forEach((el) => el.onclick = () => { state.editingOfficialId = el.dataset.editOfficial; render(); });
+      document.querySelectorAll('[data-del-official]').forEach((el) => el.onclick = () => openConfirm('Hapus Perangkat?', 'Yakin menghapus data ini?', async () => { await removeDocItem('officials', el.dataset.delOfficial); showToast('Perangkat dihapus.'); render(); }));
+      document.querySelectorAll('[data-move-official]').forEach((el) => el.onchange = async () => { await saveDocItem('officials', el.dataset.moveOfficial, { level: Number(el.value) }); showToast('Hierarki diperbarui.'); render(); });
+
+      // News
+      const newsFile = document.getElementById('news-image-file');
+      if (newsFile) newsFile.onchange = async (e) => { const f = e.target.files?.[0]; if (f) { document.getElementById('news-image-url').value = await uploadImageAsset(f, 'news'); showToast('Foto berita dimuat.'); } };
+      const newsForm = document.getElementById('admin-news-form');
+      if (newsForm) {
+        let submitStatus = 'published';
+        newsForm.querySelectorAll('button[data-status]').forEach((b) => b.onclick = () => { submitStatus = b.dataset.status; });
+        newsForm.onsubmit = async (e) => {
+          e.preventDefault(); const fd = new FormData(newsForm);
+          const payload = { title: fd.get('title'), category: fd.get('category'), date: fd.get('date'), author: fd.get('author'), image: fd.get('image'), summary: fd.get('summary'), content: fd.get('content'), status: submitStatus };
+          if (state.editingNewsId) { await saveDocItem('news', state.editingNewsId, payload); state.editingNewsId = null; showToast('Berita diperbarui.'); }
+          else { await createDocItem('news', payload); showToast(submitStatus === 'published' ? 'Berita dipublikasikan!' : 'Disimpan sebagai Draft.'); }
+          render();
+        };
+        document.getElementById('preview-news-btn')?.addEventListener('click', () => {
+          const fd = new FormData(newsForm);
+          openNewsModal({ title: fd.get('title'), category: fd.get('category'), date: fd.get('date'), author: fd.get('author'), image: fd.get('image'), content: fd.get('content'), status: 'draft' }, true);
+        });
+      }
+      document.querySelectorAll('[data-edit-news]').forEach((el) => el.onclick = () => { state.editingNewsId = el.dataset.editNews; render(); });
+      document.querySelectorAll('[data-del-news]').forEach((el) => el.onclick = () => openConfirm('Hapus Berita?', 'Yakin menghapus berita ini?', async () => { await removeDocItem('news', el.dataset.delNews); showToast('Berita dihapus.'); render(); }));
+
+      // Announcements
+      const annForm = document.getElementById('admin-ann-form');
+      if (annForm) annForm.onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(annForm);
+        const payload = { title: fd.get('title'), type: fd.get('type'), content: fd.get('content'), important: fd.get('important') === 'on', date: new Date().toISOString().slice(0, 10) };
+        if (state.editingAnnouncementId) { await saveDocItem('announcements', state.editingAnnouncementId, payload); state.editingAnnouncementId = null; showToast('Pengumuman diperbarui.'); }
+        else { await createDocItem('announcements', payload); showToast('Pengumuman ditambahkan.'); }
+        render();
+      };
+      document.querySelectorAll('[data-edit-ann]').forEach((el) => el.onclick = () => { state.editingAnnouncementId = el.dataset.editAnn; render(); });
+      document.querySelectorAll('[data-del-ann]').forEach((el) => el.onclick = () => openConfirm('Hapus Pengumuman?', 'Yakin menghapus pengumuman ini?', async () => { await removeDocItem('announcements', el.dataset.delAnn); showToast('Pengumuman dihapus.'); render(); }));
+
+      // Potentials
+      const potForm = document.getElementById('admin-pot-form');
+      if (potForm) potForm.onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(potForm);
+        const payload = { title: fd.get('title'), category: fd.get('category'), image: fd.get('image'), description: fd.get('description') };
+        if (state.editingPotentialId) { await saveDocItem('potentials', state.editingPotentialId, payload); state.editingPotentialId = null; showToast('Potensi diperbarui.'); }
+        else { await createDocItem('potentials', payload); showToast('Potensi ditambahkan.'); }
+        render();
+      };
+      document.querySelectorAll('[data-edit-pot]').forEach((el) => el.onclick = () => { state.editingPotentialId = el.dataset.editPot; render(); });
+      document.querySelectorAll('[data-del-pot]').forEach((el) => el.onclick = () => openConfirm('Hapus Potensi?', 'Yakin menghapus potensi ini?', async () => { await removeDocItem('potentials', el.dataset.delPot); showToast('Potensi dihapus.'); render(); }));
+
+      // Gallery
+      const galFile = document.getElementById('gal-file-input');
+      if (galFile) galFile.onchange = async (e) => { const f = e.target.files?.[0]; if (f) { document.getElementById('gal-url-input').value = await uploadImageAsset(f, 'gallery'); showToast('Foto galeri dimuat.'); } };
+      const galForm = document.getElementById('admin-gal-form');
+      if (galForm) galForm.onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(galForm);
+        await createDocItem('gallery', { title: fd.get('title'), type: fd.get('type'), url: fd.get('url'), date: new Date().toISOString().slice(0, 10) });
+        showToast('Item galeri ditambahkan.'); render();
+      };
+      document.querySelectorAll('[data-del-gal]').forEach((el) => el.onclick = () => openConfirm('Hapus Item Galeri?', 'Yakin menghapus foto/video ini?', async () => { await removeDocItem('gallery', el.dataset.delGal); showToast('Item galeri dihapus.'); render(); }));
+    }
+
+    render();
+    initFirebaseSync();
+  </script>
+</body>
+</html>
