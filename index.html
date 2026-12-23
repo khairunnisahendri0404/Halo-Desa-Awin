@@ -1091,24 +1091,28 @@
       const searchEl = document.getElementById('public-news-search');
       if (searchEl) searchEl.oninput = (e) => { state.newsSearch = e.target.value; render(); document.getElementById('public-news-search')?.focus(); };
 
-      // Login
-      const loginForm = document.getElementById('login-form');
-      if (loginForm) loginForm.onsubmit = async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('login-email').value.trim();
-        const pw = document.getElementById('login-password').value;
-        if ((email === 'admin@desaawin.id' && pw === 'desaawin2026') || (email === 'operator@desaawin.id' && pw === 'operator2026')) {
-          state.isAdminLoggedIn = true; state.adminEmail = email; state.adminRole = email.startsWith('admin') ? 'Super Admin' : 'Operator Desa';
-          state.mode = 'admin'; render(); showToast(`Berhasil masuk sebagai ${state.adminRole}`); return;
-        }
-        try {
-          if (firebaseActive && auth) {
-            await signInWithEmailAndPassword(auth, email, pw);
-            state.isAdminLoggedIn = true; state.adminEmail = email; state.adminRole = 'Operator Desa';
-            state.mode = 'admin'; render(); showToast('Berhasil login Firebase.');
-          } else showToast('Email atau kata sandi tidak sesuai.', 'error');
-        } catch { showToast('Email atau kata sandi tidak sesuai.', 'error'); }
-      };
+     // Login
+          const loginForm = document.getElementById('login-form');
+          if (loginForm) loginForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pw = document.getElementById('login-password').value;
+            try {
+              if (firebaseActive && auth) {
+                await signInWithEmailAndPassword(auth, email, pw);
+                state.isAdminLoggedIn = true;
+                state.adminEmail = email;
+                state.adminRole = email.toLowerCase().includes('admin') ? 'Super Admin' : 'Operator Desa';
+                state.mode = 'admin';
+                render();
+                showToast('Berhasil login Firebase.');
+              } else {
+                showToast('Koneksi Firebase belum aktif.', 'error');
+              }
+            } catch (err) {
+              showToast('Email atau kata sandi tidak sesuai.', 'error');
+            }
+          };
 
       // Admin forms
       const profForm = document.getElementById('admin-profile-form');
