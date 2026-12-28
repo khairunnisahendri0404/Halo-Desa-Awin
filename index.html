@@ -844,7 +844,7 @@
                   <input required name="name" value="${esc(ed.name || '')}" placeholder="Nama Lengkap" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
                   <input required name="role" value="${esc(ed.role || '')}" placeholder="Jabatan" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" />
                   <select name="level" class="px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">
-                    ${[1,2,3,4].map((l) => `<option value="${l}" ${Number(ed.level || 3) === l ? 'selected' : ''}>Level ${l}</option>`).join('')}
+                    ${[1,2,3,4,5,6,7,8].map((l) => `<option value="${l}" ${Number(ed.level || 3) === l ? 'selected' : ''}>Level ${l}</option>`).join('')}
                   </select>
                 </div>
                 <div class="flex flex-wrap gap-2">
