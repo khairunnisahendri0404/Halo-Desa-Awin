@@ -626,11 +626,19 @@
               <h4 class="font-bold text-sm ${hi ? 'text-white' : 'text-[#1B5E20]'}">${esc(p.name)}</h4>
               <p class="text-xs ${hi ? 'text-[#81C784]' : 'text-slate-500'}">${esc(p.role)}</p>
             </div>`;
+          const isBpd = (p) => (p.role || '').toLowerCase().includes('bpd');
           return `
             <div class="max-w-7xl mx-auto px-4 py-12 space-y-8">
               <div class="border-b border-[#E8ECE8] pb-4"><h1 class="text-3xl font-extrabold text-[#1B5E20]">Pemerintahan Desa</h1><p class="text-sm text-slate-500">Bagan Struktur Organisasi & Perangkat ${esc(s.villageName)}</p></div>
               <div class="bg-white rounded-3xl p-6 sm:p-10 border border-[#E8ECE8] flex flex-col items-center space-y-6">
-                <div class="w-full max-w-xs">${lv(1).map((p) => card(p, true)).join('')}</div>
+              <div class="w-full flex flex-col md:flex-row items-center justify-center gap-3 md:gap-0">
+  ${lv(1).filter((p) => !isBpd(p)).map((p) => `<div class="w-full max-w-xs">${card(p, true)}</div>`).join('')}
+  ${lv(1).some(isBpd) ? `
+    <div class="hidden md:block w-12 border-t-2 border-dashed border-[#4CAF50]"></div>
+    <div class="md:hidden h-6 border-l-2 border-dashed border-[#4CAF50]"></div>
+    ${lv(1).filter(isBpd).map((p) => `<div class="w-full max-w-xs">${card(p, false)}</div>`).join('')}
+  ` : ''}
+</div>
                 <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
                 <div class="w-full max-w-xs">${lv(2).map((p) => card(p)).join('')}</div>
                 <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
