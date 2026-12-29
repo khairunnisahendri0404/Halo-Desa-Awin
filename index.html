@@ -809,18 +809,30 @@
                 </button>`).join('')}
             </div>`;
         }
-        case 'profile':
-          return `
-            <form id="admin-profile-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4 max-w-3xl">
-              <h2 class="font-bold text-[#1B5E20] text-lg">Edit Profil & Sejarah Desa</h2>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><label class="text-xs font-semibold">Nama Kepala Desa</label><input name="headName" value="${esc(s.headName)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
-                <div><label class="text-xs font-semibold">Total Penduduk</label><input name="population" type="number" value="${esc(s.stats.population)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
-              </div>
-              <div><label class="text-xs font-semibold">Sambutan Kepala Desa</label><textarea name="headGreeting" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.headGreeting)}</textarea></div>
-              <div><label class="text-xs font-semibold">Sejarah Desa</label><textarea name="history" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.history)}</textarea></div>
-              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1B5E20] text-white text-sm font-bold">Simpan Perubahan</button>
-            </form>`;
+       case 'profile':
+  return `
+    <form id="admin-profile-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4 max-w-3xl">
+      <h2 class="font-bold text-[#1B5E20] text-lg">Edit Profil & Sejarah Desa</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold">Nama Kepala Desa</label><input name="headName" value="${esc(s.headName)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+        <div><label class="text-xs font-semibold">Total Penduduk</label><input name="population" type="number" value="${esc(s.stats.population)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div><label class="text-xs font-semibold">Laki-laki</label><input name="male" type="number" value="${esc(s.stats.male)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+        <div><label class="text-xs font-semibold">Perempuan</label><input name="female" type="number" value="${esc(s.stats.female)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+        <div><label class="text-xs font-semibold">Kepala Keluarga (KK)</label><input name="families" type="number" value="${esc(s.stats.families)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+      </div>
+      <div><label class="text-xs font-semibold">Sambutan Kepala Desa</label><textarea name="headGreeting" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.headGreeting)}</textarea></div>
+      <div><label class="text-xs font-semibold">Sejarah Desa</label><textarea name="history" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.history)}</textarea></div>
+      <div><label class="text-xs font-semibold">Kondisi Geografis</label><textarea name="geography" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm">${esc(s.geography)}</textarea></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold">Batas Utara</label><input name="borderNorth" value="${esc(s.borders.north)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+        <div><label class="text-xs font-semibold">Batas Selatan</label><input name="borderSouth" value="${esc(s.borders.south)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+        <div><label class="text-xs font-semibold">Batas Timur</label><input name="borderEast" value="${esc(s.borders.east)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+        <div><label class="text-xs font-semibold">Batas Barat</label><input name="borderWest" value="${esc(s.borders.west)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-[#E8ECE8] bg-[#F5F7F5] text-sm" /></div>
+      </div>
+      <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1B5E20] text-white text-sm font-bold">Simpan Perubahan</button>
+    </form>`;
         case 'visimisi':
           return `
             <form id="admin-visimisi-form" class="bg-white rounded-2xl p-6 border border-[#E8ECE8] space-y-4 max-w-3xl">
@@ -1124,10 +1136,32 @@
 
       // Admin forms
       const profForm = document.getElementById('admin-profile-form');
-      if (profForm) profForm.onsubmit = async (e) => {
-        e.preventDefault(); const fd = new FormData(profForm);
-        await saveSettingsData({ ...state.settings, headName: fd.get('headName'), headGreeting: fd.get('headGreeting'), history: fd.get('history'), stats: { ...state.settings.stats, population: Number(fd.get('population')) || 0 } });
-        showToast('Profil & Sejarah disimpan.'); render();
+       if (profForm) profForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(profForm);
+        await saveSettingsData({
+          ...state.settings,
+          headName: fd.get('headName'),
+          headGreeting: fd.get('headGreeting'),
+          history: fd.get('history'),
+          geography: fd.get('geography'),
+          borders: {
+            ...state.settings.borders,
+            north: fd.get('borderNorth'),
+            south: fd.get('borderSouth'),
+            east: fd.get('borderEast'),
+            west: fd.get('borderWest')
+          },
+          stats: {
+            ...state.settings.stats,
+            population: Number(fd.get('population')) || 0,
+            male: Number(fd.get('male')) || 0,
+            female: Number(fd.get('female')) || 0,
+            families: Number(fd.get('families')) || 0
+          }
+        });
+        showToast('Profil & Sejarah disimpan.');
+        render();
       };
       const vmForm = document.getElementById('admin-visimisi-form');
       if (vmForm) vmForm.onsubmit = async (e) => {
