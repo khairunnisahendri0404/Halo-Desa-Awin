@@ -644,59 +644,69 @@
                 <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
                 <div class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${lv(3).map((p) => card(p)).join('')}</div>
                 <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
-             <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-6">
-  ${(() => {
-    const romanMap = { i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
-    const extractNum = (txt = '') => {
-      const s = txt.toLowerCase();
-      const mNum = s.match(/(?:kadus|dusun|rt)\s*0?(\d+)/);
-      if (mNum) return Number(mNum[1]);
-      const mRom = s.match(/(?:kadus|dusun)\s+(i|ii|iii|iv|v)\b/);
-      if (mRom) return romanMap[mRom[1]] || null;
-      return null;
-    };
+            <div class="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">${lv(4).map((p) => card(p)).join('')}</div>
+                ${lv(6).length ? `
+                  <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
+                  <div class="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">${lv(6).map((p) => card(p)).join('')}</div>
+                ` : ''}
+                ${lv(7).length ? `
+                  <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
+                  <div class="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">${lv(7).map((p) => card(p)).join('')}</div>
+                ` : ''}
+                <div class="w-0.5 h-6 bg-[#4CAF50]"></div>
+                <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+                  ${(() => {
+                    const romanMap = { i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
+                    const extractNum = (txt = '') => {
+                      const s = txt.toLowerCase();
+                      const mNum = s.match(/(?:kadus|dusun|rt)\s*0?(\d+)/);
+                      if (mNum) return Number(mNum[1]);
+                      const mRom = s.match(/(?:kadus|dusun)\s+(i|ii|iii|iv|v)\b/);
+                      if (mRom) return romanMap[mRom[1]] || null;
+                      return null;
+                    };
 
-    const kadusList = lv(4);
-    const rtList = lv(5);
-    const assignedRtIds = new Set();
+                    const kadusList = lv(5).sort((a, b) => (extractNum(a.role) || 99) - (extractNum(b.role) || 99));
+                    const rtList = lv(8).sort((a, b) => (extractNum(a.role) || 99) - (extractNum(b.role) || 99));
+                    const assignedRtIds = new Set();
 
-    const kadusBlocks = kadusList.map((k) => {
-      const kNum = extractNum(k.role) ?? extractNum(k.name);
-      const matchedRts = rtList.filter((rt) => {
-        const rNum = extractNum(rt.role);
-        if (!kNum) return false;
-        if (kNum === 1) return [1, 2].includes(rNum);
-        if (kNum === 2) return [3, 4].includes(rNum);
-        if (kNum === 3) return [5, 6, 7].includes(rNum);
-        if (kNum === 4) return [8, 9, 10].includes(rNum);
-        return false;
-      });
-      matchedRts.forEach((r) => assignedRtIds.add(r.id));
+                    const kadusBlocks = kadusList.map((k) => {
+                      const kNum = extractNum(k.role) ?? extractNum(k.name);
+                      const matchedRts = rtList.filter((rt) => {
+                        const rNum = extractNum(rt.role);
+                        if (!kNum) return false;
+                        if (kNum === 1) return [1, 2].includes(rNum);
+                        if (kNum === 2) return [3, 4].includes(rNum);
+                        if (kNum === 3) return [5, 6, 7].includes(rNum);
+                        if (kNum === 4) return [8, 9, 10].includes(rNum);
+                        return false;
+                      });
+                      matchedRts.forEach((r) => assignedRtIds.add(r.id));
 
-      return `
-        <div class="rounded-2xl p-4 bg-[#F9FBF9] border border-[#E8ECE8] flex flex-col items-center space-y-3">
-          <div class="w-full max-w-xs">${card(k)}</div>
-          ${matchedRts.length ? `
-            <div class="w-0.5 h-4 bg-[#4CAF50]"></div>
-            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${matchedRts.map((rt) => card(rt)).join('')}
-            </div>
-          ` : ''}
-        </div>`;
-    }).join('');
+                      return `
+                        <div class="rounded-2xl p-4 bg-[#F9FBF9] border border-[#E8ECE8] flex flex-col items-center space-y-3">
+                          <div class="w-full max-w-xs">${card(k)}</div>
+                          ${matchedRts.length ? `
+                            <div class="w-0.5 h-4 bg-[#4CAF50]"></div>
+                            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              ${matchedRts.map((rt) => card(rt)).join('')}
+                            </div>
+                          ` : ''}
+                        </div>`;
+                    }).join('');
 
-    const extraRts = rtList.filter((rt) => !assignedRtIds.has(rt.id));
-    const extraBlock = extraRts.length ? `
-      <div class="md:col-span-2 rounded-2xl p-4 bg-[#F9FBF9] border border-[#E8ECE8] space-y-3">
-        <p class="text-xs font-bold text-center text-[#1B5E20]">Ketua RT Lainnya</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          ${extraRts.map((rt) => card(rt)).join('')}
-        </div>
-      </div>` : '';
+                    const extraRts = rtList.filter((rt) => !assignedRtIds.has(rt.id));
+                    const extraBlock = extraRts.length ? `
+                      <div class="md:col-span-2 rounded-2xl p-4 bg-[#F9FBF9] border border-[#E8ECE8] space-y-3">
+                        <p class="text-xs font-bold text-center text-[#1B5E20]">Ketua RT Lainnya</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                          ${extraRts.map((rt) => card(rt)).join('')}
+                        </div>
+                      </div>` : '';
 
-    return kadusBlocks + extraBlock;
-  })()}
-</div>
+                    return kadusBlocks + extraBlock;
+                  })()}
+                </div>
               </div>
             </div>`;
         }
